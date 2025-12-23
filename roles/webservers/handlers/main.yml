@@ -1,0 +1,5 @@
+---
+# handlers file for roles/webservers
+- name: Restart react app
+  ansible.builtin.shell: |
+    pm2 restart "{{ app_name }}" || pm2 start npm --name "{{ app_name }}" -- start

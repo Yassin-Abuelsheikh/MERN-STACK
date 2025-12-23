@@ -1,0 +1,11 @@
+[all:vars]
+ansible_connect=ssh
+ansible_user=ansibleadmin
+# ansible_private_key=~/.ssh/id_ed25519
+
+[webservers]
+webserver01 ansible_host=10.124.223.191
+
+[dbservers]
+dbserver01 ansible_host=10.124.223.98
+

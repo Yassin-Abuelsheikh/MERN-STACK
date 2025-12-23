@@ -1,0 +1,68 @@
+---
+# tasks file for roles/common
+- name: Bootstrap chrony without apt module (fix time issue)
+  raw: |
+    apt-get update \
+      -o Acquire::Check-Valid-Until=false \
+      -o Acquire::Check-Date=false
+    apt-get install -y chrony
+    systemctl enable chrony
+    systemctl start chrony
+
+- name: Install and start chrony
+  apt:
+    name: chrony
+    state: present
+    update_cache: yes
+
+- name: Ensure chrony is running
+  service:
+    name: chrony
+    state: started
+    enabled: yes
+
+- name: Update apt cache (ignore time checks completely)
+  become: yes
+  command: >
+    apt-get update
+    -o Acquire::Check-Valid-Until=false
+    -o Acquire::Check-Date=false
+
+- name: Upgrade all packages
+  become: yes
+  command: apt-get upgrade -y
+
+- name: Install the common packages
+  ansible.builtin.apt:
+    pkg:  "{{ common_packages }}"
+    state:  present
+
+- name: Generate a local keypair
+  community.crypto.openssh_keypair:
+    path: "{{ item.key  }}"
+  loop: "{{ users }}"
+  delegate_to:  localhost
+  become: false
+
+- name: Add users group
+  ansible.builtin.group:
+    name: "{{ item.group }}"
+    state:  "{{ item.state }}"
+  loop: "{{ users }}"
+
+- name: Add users to group
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    group:  "{{ item.group }}"
+    comment:  "{{ item.name }}"
+    state:  "{{ item.state }}"
+  loop: "{{ users }}"
+
+- name: Add Keys to our users
+  ansible.posix.authorized_key:
+    user: "{{ item.name }}"
+    key:  "{{ lookup('file', item.key + '.pub' ) }}"
+  loop: "{{ users }}"
+
+
+
